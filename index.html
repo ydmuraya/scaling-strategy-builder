@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scaling Strategy Builder</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .progress-section {
+            background: #f8f9fa;
+            padding: 20px 40px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .progress-bar {
+            background: #e0e0e0;
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 15px;
+        }
+
+        .progress-fill {
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            height: 100%;
+            transition: width 0.3s ease;
+        }
+
+        .step-indicators {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            font-size: 0.9em;
+        }
+
+        .step-indicator {
+            flex: 1;
+            padding: 10px;
+            text-align: center;
+            border-radius: 6px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid #ddd;
+            color: #666;
+        }
+
+        .step-indicator.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .step-indicator.completed {
+            background: #4caf50;
+            color: white;
+            border-color: #4caf50;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .step {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .step.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .step h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+
+        .step-description {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+            line-height: 1.6;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 1em;
+            font-family: inherit;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .checkbox-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .checkbox-item input[type="checkbox"] {
+            width: auto;
+            cursor: pointer;
+        }
+
+        .checkbox-item label {
+            margin: 0;
+            font-weight: 400;
+            cursor: pointer;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            justify-content: space-between;
+            margin-top: 40px;
+        }
+
+        button {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 6px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            flex: 1;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+            flex: 1;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .btn-download {
+            background: #4caf50;
+            color: white;
+            width: 100%;
+        }
+
+        .btn-download:hover {
+            background: #45a049;
+        }
+
+        .btn-reset {
+            background: #ff9800;
+            color: white;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .btn-reset:hover {
+            background: #e68900;
+        }
+
+        .tip-box {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 4px;
+            color: #1565c0;
+            font-size: 0.95em;
+        }
+
+        .tip-box strong {
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .summary-box {
+            background: #f5f5f5;
+            padding: 30px;
+            border-radius: 8px;
+            margin-top: 30px;
+        }
+
+        .summary-box h3 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+
+        .summary-item {
+            display: flex;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .summary-key {
+            font-weight: 600;
+            color: #333;
+            min-width: 150px;
+        }
+
+        .summary-value {
+            color: #666;
+            flex: 1;
+        }
+
+        .readiness-display {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #667eea;
+            margin-top: 10px;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: #ddd;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .content {
+                padding: 20px;
+            }
+
+            .step-indicators {
+                font-size: 0.8em;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            .summary-item {
+                flex-direction: column;
+            }
+
+            .summary-key {
+                margin-bottom: 5px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Scaling Strategy Builder</h1>
+            <p>Design scaling pathways for your innovation using the UNICEF Framework</p>
+        </div>
+
+        <div class="progress-section">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <div class="step-indicators" id="stepIndicators"></div>
+        </div>
+
+        <div class="content">
+            <!-- Step 1: Set the Foundations -->
+            <div class="step active">
+                <h2>Step 1: Set the Foundations</h2>
+                <p class="step-description">Establish the basic context for your solution and scaling ambition.</p>
+
+                <div class="form-group">
+                    <label for="solutionName">Solution/Programme Name *</label>
+                    <input type="text" id="solutionName" placeholder="e.g., Solar Learning Hubs" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="problemStatement">Problem Statement *</label>
+                    <textarea id="problemStatement" placeholder="What problem does your solution address?" required></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="currentScale">Current Scale/Reach</label>
+                    <input type="text" id="currentScale" placeholder="e.g., 50 schools in 2 districts">
+                </div>
+
+                <div class="form-group">
+                    <label for="geographicContext">Geographic Context & Target</label>
+                    <textarea id="geographicContext" placeholder="Where do you operate? Where do you want to scale?"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="endUsers">Primary End Users</label>
+                    <textarea id="endUsers" placeholder="Who benefits from your solution?"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="keyPartners">Current Key Partners</label>
+                    <textarea id="keyPartners" placeholder="NGOs, government agencies, private sector, etc."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="urgency">Urgency/Timeline for Scaling</label>
+                    <select id="urgency">
+                        <option value="">-- Select --</option>
+                        <option value="Immediate (within 6 months)">Immediate (within 6 months)</option>
+                        <option value="Short-term (6-12 months)">Short-term (6-12 months)</option>
+                        <option value="Medium-term (1-2 years)">Medium-term (1-2 years)</option>
+                        <option value="Long-term (3+ years)">Long-term (3+ years)</option>
+                    </select>
+                </div>
+
+                <div class="tip-box">
+                    <strong>💡 Tip:</strong> Be specific about your solution. "Never scale alone" — identify and map stakeholders early.
+                </div>
+            </div>
+
+            <!-- Step 2: Refine the Innovation -->
+            <div class="step">
+                <h2>Step 2: Refine the Innovation</h2>
+                <p class="step-description">Ensure your solution is scale-ready: clear core elements, adaptability, costed, and evidence-based.</p>
+
+                <div class="form-group">
+                    <label for="coreElements">Core Elements (Non-Negotiable)</label>
+                    <textarea id="coreElements" placeholder="What makes your solution work? What cannot be compromised?"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="adaptableElements">Adaptable Elements</label>
+                    <textarea id="adaptableElements" placeholder="What can be modified for different contexts?"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="costPerUnit">Cost per Unit/Beneficiary</label>
+                    <input type="text" id="costPerUnit" placeholder="e.g., $150 per student per year">
+                </div>
+
+                <div class="form-group">
+                    <label for="evidenceOfImpact">Evidence of Impact</label>
+                    <textarea id="evidenceOfImpact" placeholder="What data/evidence do you have? Learning outcomes? Cost-effectiveness?"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="readinessScore">Solution Readiness for Scale (1-10)</label>
+                    <input type="range" id="readinessScore" min="1" max="10" value="5">
+                    <div class="readiness-display">Readiness: <span id="readinessDisplay">5</span>/10</div>
+                </div>
+
+                <div class="tip-box">
+                    <strong>💡 Tip:</strong> Solutions must be cost-clear and impact-proven before scaling. A readiness score of 7+ is recommended.
+                </div>
+
+                <script>
+                    document.getElementById('readinessScore').addEventListener('input', function() {
+                        document.getElementById('readinessDisplay').textContent = this.value;
+                    });
+                </script>
+            </div>
+
+            <!-- Step 3: Choose Scaling Pathways -->
+            <div class="step">
+                <h2>Step 3: Choose Scaling Pathways</h2>
+                <p class="step-description">Select how your solution will scale: through systems, replication, licensing, franchise, or policy.</p>
+
+                <div class="form-group">
+                    <label>Scaling Pathways (Select all that apply)</label>
+                    <div class="checkbox-group">
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="pw1" name="pathways" value="Systems Integration">
+                            <label for="pw1"><strong>Systems Integration:</strong> Embedding within government systems (e.g., into the national curriculum)</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="pw2" name="pathways" value="Replication">
+                            <label for="pw2"><strong>Replication:</strong> Expanding through other organizations (NGOs, private)</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="pw3" name="pathways" value="Licensing">
+                            <label for="pw3"><strong>Licensing:</strong> Licensing your model to other providers</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="pw4" name="pathways" value="Franchise Model">
+                            <label for="pw4"><strong>Franchise Model:</strong> Franchise partnerships with clear standards</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="pw5" name="pathways" value="Policy Influence">
+                            <label for="pw5"><strong>Policy Influence:</strong> Influencing policy/regulation to drive adoption</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="pathwayRationale">Why These Pathways?</label>
+                    <textarea id="pathwayRationale" placeholder="Explain your choice. Which is most viable given your context?"></textarea>
+                </div>
+
+                <div class="tip-box">
+                    <strong>💡 Tip:</strong> Government integration is powerful but slow. Replication is faster but requires strong partner networks. Often you need a mix.
+                </div>
+            </div>
+
+            <!-- Step 4: Ecosystem Mapping -->
+            <div class="step">
+                <h2>Step 4: Ecosystem Mapping</h2>
+                <p class="step-description">Analyze your ecosystem: enablers, barriers, stakeholders, and existing partnerships.</p>
+
+                <div class="form-group">
+                    <label for="enablers">Key Enablers</label>
+                    <textarea id="enablers" placeholder="Policies, funding mechanisms, political will, technical capacity, etc."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="barriers">Key Barriers</label>
+                    <textarea id="barriers" placeholder="Budget constraints, resistance, weak infrastructure, etc."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="stakeholders">Stakeholder Landscape & Incentives</label>
+                    <textarea id="stakeholders" placeholder="Who are the key actors? What do they need? What's in it for them?"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="existingPartnerships">Existing Partnerships & Relationships</label>
+                    <textarea id="existingPartnerships" placeholder="Who are your allies? What relationships can you build on?"></textarea>
+                </div>
+
+                <div class="tip-box">
+                    <strong>💡 Tip:</strong> Multi-stakeholder partnerships are critical. Map incentives — your scale depends on mutual value creation.
+                </div>
+            </div>
+
+            <!-- Step 5: Financial Sustainability -->
+            <div class="step">
+                <h2>Step 5: Financial Sustainability</h2>
+                <p class="step-description">Plan how your solution will be financed and sustained at scale.</p>
+
+                <div class="form-group">
+                    <label for="totalCost">Total Cost to Scale (over implementation period)</label>
+                    <input type="text" id="totalCost" placeholder="e.g., $5M over 5 years">
+                </div>
+
+                <div class="form-group">
+                    <label for="fundingSources">Identified Funding Sources</label>
+                    <textarea id="fundingSources" placeholder="Grants, government budget, private investment, user fees, etc."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="revenueModel">Revenue/Sustainability Model</label>
+                    <textarea id="revenueModel" placeholder="How will this be sustained long-term? User fees? Government subsidy? Impact investing?"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="timeline">Implementation Timeline (years)</label>
+                    <select id="timeline">
+                        <option value="">-- Select --</option>
+                        <option value="1">1 year</option>
+                        <option value="2">2 years</option>
+                        <option value="3">3 years</option>
+                        <option value="5">5 years</option>
+                        <option value="10">10 years</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="fundingGaps">Funding Gaps & Risks</label>
+                    <textarea id="fundingGaps" placeholder="What are you unsure about? Where are the risks?"></textarea>
+                </div>
+
+                <div class="tip-box">
+                    <strong>💡 Tip:</strong> Build a diversified funding strategy. Government funds are critical for systems integration; private funding for innovation acceleration.
+                </div>
+            </div>
+
+            <!-- Step 6: Government Integration -->
+            <div class="step">
+                <h2>Step 6: Government Integration</h2>
+                <p class="step-description">Plan how your solution will embed within government systems and policy.</p>
+
+                <div class="form-group">
+                    <label for="govEngagement">Current Government Engagement Level</label>
+                    <select id="govEngagement">
+                        <option value="">-- Select --</option>
+                        <option value="No engagement">No engagement</option>
+                        <option value="Informal dialogue">Informal dialogue</option>
+                        <option value="Pilot partnership">Pilot partnership</option>
+                        <option value="Policy inclusion">Policy inclusion</option>
+                        <option value="Government-led implementation">Government-led implementation</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="integrationPoints">Integration Points (Budget, Planning, Systems)</label>
+                    <textarea id="integrationPoints" placeholder="Where will this fit in government budgets, plans, and systems?"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="govCapacity">Government Capacity Needs</label>
+                    <textarea id="govCapacity" placeholder="Training, staffing, systems, monitoring — what does government need?"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="policyAlignment">Policy & Regulatory Alignment</label>
+                    <textarea id="policyAlignment" placeholder="Are there policy gaps or regulations that need to change?"></textarea>
+                </div>
+
+                <div class="tip-box">
+                    <strong>💡 Tip:</strong> Government ownership = scale. Plan for 18-36 months for integration. Identify a government champion early.
+                </div>
+            </div>
+
+            <!-- Step 7: Implementation & Metrics -->
+            <div class="step">
+                <h2>Step 7: Implementation & Metrics</h2>
+                <p class="step-description">Define your scaling goal, KPIs, implementation phases, and accountability mechanisms.</p>
+
+                <div class="form-group">
+                    <label for="scalingGoal">Scaling Goal (Quantified)</label>
+                    <textarea id="scalingGoal" placeholder="e.g., 'Reach 1,000 schools and 500K students across 3 countries by 2030'"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="kpis">Key Performance Indicators (KPIs)</label>
+                    <textarea id="kpis" placeholder="e.g., # of students reached, learning outcomes, cost per beneficiary, partner retention"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="phases">Implementation Phases</label>
+                    <textarea id="phases" placeholder="Phase 1 (Months 0-12): Foundation & piloting\nPhase 2 (Months 12-24): Expansion\netc."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="riskManagement">Risk Management & Mitigation</label>
+                    <textarea id="riskManagement" placeholder="What could go wrong? How will you mitigate?"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="accountability">Accountability & Learning Mechanisms</label>
+                    <textarea id="accountability" placeholder="How will you monitor, evaluate, and adapt?"></textarea>
+                </div>
+
+                <div class="tip-box">
+                    <strong>💡 Tip:</strong> Test and learn. Build in flexibility — you will need to adapt as you scale.
+                </div>
+            </div>
+
+            <!-- Step 8: Review & Download -->
+            <div class="step">
+                <h2>Step 8: Review & Download Your Strategy</h2>
+                <p class="step-description">Review your scaling strategy summary and download it as a document.</p>
+
+                <div class="summary-box" id="summaryBox">
+                    <!-- Summary will be populated here -->
+                </div>
+
+                <div style="margin-top: 30px;">
+                    <button class="btn-download" onclick="downloadStrategy()">📥 Download as Document</button>
+                    <button class="btn-reset" onclick="resetForm()">🔄 Start Over</button>
+                </div>
+
+                <div class="tip-box">
+                    <strong>💡 Next Steps:</strong> Share this strategy with stakeholders, refine based on feedback, identify champions, secure funding, and get started!
+                </div>
+            </div>
+
+            <!-- Navigation Buttons -->
+            <div class="button-group">
+                <button class="btn-secondary" id="prevBtn" onclick="prevStep()" style="display:none;">← Previous</button>
+                <button class="btn-primary" id="nextBtn" onclick="nextStep()">Next →</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentStep = 0;
+        const steps = 8;
+
+        function updateProgress() {
+            const percentage = ((currentStep + 1) / steps) * 100;
+            document.getElementById('progressFill').style.width = percentage + '%';
+
+            const indicatorsContainer = document.getElementById('stepIndicators');
+            indicatorsContainer.innerHTML = '';
+            
+            for (let i = 0; i < steps; i++) {
+                const indicator = document.createElement('div');
+                indicator.className = 'step-indicator';
+                if (i < currentStep) {
+                    indicator.classList.add('completed');
+                } else if (i === currentStep) {
+                    indicator.classList.add('active');
+                }
+                indicator.textContent = `${i + 1}`;
+                indicator.onclick = () => goToStep(i);
+                indicatorsContainer.appendChild(indicator);
+            }
+        }
+
+        function showStep(n) {
+            const stepElements = document.querySelectorAll('.step');
+            stepElements.forEach(step => step.classList.remove('active'));
+            stepElements[n].classList.add('active');
+            updateProgress();
+
+            // Show/hide navigation buttons
+            document.getElementById('prevBtn').style.display = currentStep === 0 ? 'none' : 'block';
+            document.getElementById('nextBtn').style.display = currentStep === steps - 1 ? 'none' : 'block';
+            
+            window.scrollTo(0, 0);
+        }
+
+        function nextStep() {
+            currentStep++;
+            if (currentStep >= steps) currentStep = steps - 1;
+            showStep(currentStep);
+        }
+
+        function prevStep() {
+            currentStep--;
+            if (currentStep < 0) currentStep = 0;
+            showStep(currentStep);
+        }
+
+        function goToStep(n) {
+            currentStep = n;
+            showStep(currentStep);
+        }
+
+        function generateSummary() {
+            const summary = {
+                solutionName: document.getElementById('solutionName').value,
+                problemStatement: document.getElementById('problemStatement').value.substring(0, 100),
+                geographicContext: document.getElementById('geographicContext').value.substring(0, 100),
+                pathways: Array.from(document.querySelectorAll('input[name="pathways"]:checked')).map(e => e.value).join(', '),
+                scalingGoal: document.getElementById('scalingGoal').value,
+                timeline: document.getElementById('timeline').value,
+                readiness: document.getElementById('readinessScore').value
+            };
+            return summary;
+        }
+
+        function displaySummary() {
+            const summary = generateSummary();
+            const summaryBox = document.getElementById('summaryBox');
+            let html = '<h3>Your Scaling Strategy Summary</h3>';
+            
+            html += '<div class="summary-item"><div class="summary-key">Solution:</div><div class="summary-value">' + summary.solutionName + '</div></div>';
+            html += '<div class="summary-item"><div class="summary-key">Geographic Focus:</div><div class="summary-value">' + summary.geographicContext + '</div></div>';
+            html += '<div class="summary-item"><div class="summary-key">Scaling Pathways:</div><div class="summary-value">' + (summary.pathways || 'Not selected') + '</div></div>';
+            html += '<div class="summary-item"><div class="summary-key">Goal:</div><div class="summary-value">' + summary.scalingGoal + '</div></div>';
+            html += '<div class="summary-item"><div class="summary-key">Timeline:</div><div class="summary-value">' + summary.timeline + '</div></div>';
+            html += '<div class="summary-item"><div class="summary-key">Solution Readiness:</div><div class="summary-value">' + summary.readiness + '/10</div></div>';
+            
+            summaryBox.innerHTML = html;
+        }
+
+        function downloadStrategy() {
+            const data = {
+                solutionName: document.getElementById('solutionName').value,
+                problemStatement: document.getElementById('problemStatement').value,
+                currentScale: document.getElementById('currentScale').value,
+                geographicContext: document.getElementById('geographicContext').value,
+                endUsers: document.getElementById('endUsers').value,
+                keyPartners: document.getElementById('keyPartners').value,
+                urgency: document.getElementById('urgency').value,
+                coreElements: document.getElementById('coreElements').value,
+                adaptableElements: document.getElementById('adaptableElements').value,
+                costPerUnit: document.getElementById('costPerUnit').value,
+                evidenceOfImpact: document.getElementById('evidenceOfImpact').value,
+                readinessScore: document.getElementById('readinessScore').value,
+                pathways: Array.from(document.querySelectorAll('input[name="pathways"]:checked')).map(e => e.value),
+                pathwayRationale: document.getElementById('pathwayRationale').value,
+                enablers: document.getElementById('enablers').value,
+                barriers: document.getElementById('barriers').value,
+                stakeholders: document.getElementById('stakeholders').value,
+                existingPartnerships: document.getElementById('existingPartnerships').value,
+                totalCost: document.getElementById('totalCost').value,
+                fundingSources: document.getElementById('fundingSources').value,
+                revenueModel: document.getElementById('revenueModel').value,
+                timeline: document.getElementById('timeline').value,
+                fundingGaps: document.getElementById('fundingGaps').value,
+                govEngagement: document.getElementById('govEngagement').value,
+                integrationPoints: document.getElementById('integrationPoints').value,
+                govCapacity: document.getElementById('govCapacity').value,
+                policyAlignment: document.getElementById('policyAlignment').value,
+                scalingGoal: document.getElementById('scalingGoal').value,
+                kpis: document.getElementById('kpis').value,
+                phases: document.getElementById('phases').value,
+                riskManagement: document.getElementById('riskManagement').value,
+                accountability: document.getElementById('accountability').value
+            };
+
+            let docContent = `SCALING STRATEGY DOCUMENT
+Generated: ${new Date().toLocaleDateString()}
+
+========================================
+SOLUTION OVERVIEW
+========================================
+Name: ${data.solutionName}
+Problem Addressed: ${data.problemStatement}
+Current Scale: ${data.currentScale}
+Target Geographies: ${data.geographicContext}
+
+========================================
+READINESS & REFINEMENT
+========================================
+Readiness Score: ${data.readinessScore}/10
+Core Impact Elements: ${data.coreElements}
+Adaptable Elements: ${data.adaptableElements}
+Cost Per Unit: ${data.costPerUnit}
+Evidence of Impact: ${data.evidenceOfImpact}
+
+========================================
+SCALING APPROACH
+========================================
+Chosen Pathways: ${data.pathways.join(', ') || 'Not specified'}
+Rationale: ${data.pathwayRationale}
+End Users: ${data.endUsers}
+Key Partners: ${data.keyPartners}
+
+========================================
+ECOSYSTEM ANALYSIS
+========================================
+Key Enablers: ${data.enablers}
+Key Barriers: ${data.barriers}
+Stakeholder Landscape: ${data.stakeholders}
+Existing Partnerships: ${data.existingPartnerships}
+
+========================================
+FINANCIAL SUSTAINABILITY
+========================================
+Total Cost to Scale: ${data.totalCost}
+Funding Sources: ${data.fundingSources}
+Revenue/Sustainability Model: ${data.revenueModel}
+Timeline: ${data.timeline} years
+Funding Gaps/Risks: ${data.fundingGaps}
+
+========================================
+GOVERNMENT INTEGRATION
+========================================
+Current Engagement: ${data.govEngagement}
+Integration Points: ${data.integrationPoints}
+Government Capacity Needs: ${data.govCapacity}
+Policy/Regulatory Alignment: ${data.policyAlignment}
+
+========================================
+IMPLEMENTATION PLAN
+========================================
+Scaling Goal: ${data.scalingGoal}
+Key Performance Indicators:
+${data.kpis}
+
+Implementation Phases:
+${data.phases}
+
+Risk Management:
+${data.riskManagement}
+
+Accountability & Learning:
+${data.accountability}
+
+========================================
+This strategy was developed using the UNICEF Scaling Innovations Framework.
+For more information, visit the Global Innovation Centre.
+`;
+
+            const element = document.createElement('a');
+            element.setAttribute('href', 'data:text/plain;charset=utf-8,' + encodeURIComponent(docContent));
+            element.setAttribute('download', data.solutionName.replace(/\s+/g, '_') + '_Scaling_Strategy.txt');
+            element.style.display = 'none';
+            document.body.appendChild(element);
+            element.click();
+            document.body.removeChild(element);
+        }
+
+        function resetForm() {
+            document.querySelectorAll('input, textarea, select').forEach(el => {
+                if (el.type === 'checkbox') {
+                    el.checked = false;
+                } else if (el.type === 'range') {
+                    el.value = 5;
+                    document.getElementById('readinessDisplay').textContent = 5;
+                } else {
+                    el.value = '';
+                }
+            });
+            currentStep = 0;
+            showStep(0);
+        }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            showStep(0);
+            
+            const originalNext = nextStep;
+            window.nextStep = function() {
+                originalNext();
+                if (currentStep === 7) {
+                    setTimeout(displaySummary, 100);
+                }
+            };
+        });
+    </script>
+</body>
+</html>
